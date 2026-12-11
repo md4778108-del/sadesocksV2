@@ -107,6 +107,14 @@
                 android:inputType="textPassword"
                 android:singleLine="true" />
 
+            <CheckBox
+                android:id="@+id/cbPlainDns"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:checked="true"
+                android:text="IPv6 fix (resolve DNS on phone, needs UDP proxy)" />
+
             <Button
                 android:id="@+id/btnConnect"
                 android:layout_width="match_parent"

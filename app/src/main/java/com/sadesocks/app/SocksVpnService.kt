@@ -31,6 +31,7 @@ class SocksVpnService : VpnService() {
         private const val TUN_V4 = "192.168.173.1"
         private const val DNS_V4 = "192.168.173.2"
         private const val CHANNEL_ID = "sade_socks_vpn"
+        const val PREF_PLAIN_DNS = "plain_dns"
 
         @Volatile var state: State = State.DISCONNECTED
         @Volatile var message: String = ""
@@ -93,9 +94,29 @@ class SocksVpnService : VpnService() {
             // Find out what this proxy can really do, then pick the working DNS mode.
             message = "Testing proxy..."
             var remoteDns = true
-            val domainRep = Socks5Probe.testDomain(ip, cfg.port, cfg.user, cfg.pass)
-            Diag.log(this, "test domain connect: ${Socks5Probe.describe(domainRep)}")
-            if (domainRep != 0) {
+            var forcedPlain = false
+
+            // IPv6 consistency fix: in "remote DNS" mode the app hands the proxy a domain name
+            // and the PROXY resolves it. If the proxy server has IPv6, it may connect over IPv6
+            // and websites then see a second, different exit address (whoer: "IPv6 address,
+            // another network"). In plain DNS mode the phone resolves the name itself, IPv6
+            // (AAAA) answers are useless because the tunnel has no IPv6, so only IPv4 is used.
+            if (Config.prefs(this).getBoolean(PREF_PLAIN_DNS, true)) {
+                val udp0 = Socks5Probe.testUdp(ip, cfg.port, cfg.user, cfg.pass)
+                Diag.log(this, "ipv6 fix: udp test: ${Socks5Probe.describe(udp0)}")
+                val ip0 = if (udp0 == 0) Socks5Probe.testIp(ip, cfg.port, cfg.user, cfg.pass) else -1
+                if (udp0 == 0 && ip0 == 0) {
+                    remoteDns = false
+                    forcedPlain = true
+                    Diag.log(this, "ipv6 fix: plain DNS mode forced (proxy never sees domain names)")
+                } else {
+                    Diag.log(this, "ipv6 fix: not possible with this proxy (needs UDP), using remote DNS")
+                }
+            }
+
+            val domainRep = if (forcedPlain) 0 else Socks5Probe.testDomain(ip, cfg.port, cfg.user, cfg.pass)
+            if (!forcedPlain) Diag.log(this, "test domain connect: ${Socks5Probe.describe(domainRep)}")
+            if (!forcedPlain && domainRep != 0) {
                 val ipRep = Socks5Probe.testIp(ip, cfg.port, cfg.user, cfg.pass)
                 Diag.log(this, "test ip connect: ${Socks5Probe.describe(ipRep)}")
                 if (ipRep != 0) {
@@ -160,7 +181,7 @@ class SocksVpnService : VpnService() {
                 engineRunning = true
 
                 state = State.CONNECTED
-                message = if (remoteDns) "Connected" else "Connected (plain DNS mode)"
+                message = if (remoteDns) "Connected" else if (forcedPlain) "Connected (IPv6 fix on)" else "Connected (plain DNS mode)"
                 Diag.log(this, "connected")
                 startWatchdog(id)
             }

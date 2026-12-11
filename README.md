@@ -1,4 +1,4 @@
-# Sade Socks (v3.4)
+# Sade Socks (v3.5)
 
 Android 14 ready SOCKS5 VPN client (VpnService + hev-socks5-tunnel).
 All IPv4 + IPv6 traffic and DNS go through your SOCKS5 server.
@@ -14,3 +14,5 @@ For a real kill switch also enable Always-on VPN + "Block connections without VP
 v3.3 UI: red header with Sade logo, green body/buttons, new app icon.
 
 v3.4: build fix (stale GeoIp.kt overwritten with an empty object).
+
+v3.5: "IPv6 fix" checkbox (default on). DNS is resolved on the phone so the proxy never picks an IPv6 exit by itself (whoer "IPv6 address, another network"). Falls back to remote DNS if the proxy has no UDP.

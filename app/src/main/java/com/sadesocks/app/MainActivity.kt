@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
@@ -24,6 +25,7 @@ class MainActivity : Activity() {
     private lateinit var etUser: EditText
     private lateinit var etPass: EditText
     private lateinit var btnConnect: Button
+    private lateinit var cbPlainDns: CheckBox
     private lateinit var tvStatus: TextView
     private lateinit var tvLog: TextView
 
@@ -43,6 +45,7 @@ class MainActivity : Activity() {
         etUser = findViewById(R.id.etUser)
         etPass = findViewById(R.id.etPass)
         btnConnect = findViewById(R.id.btnConnect)
+        cbPlainDns = findViewById(R.id.cbPlainDns)
         tvStatus = findViewById(R.id.tvStatus)
         tvLog = findViewById(R.id.tvLog)
 
@@ -52,6 +55,10 @@ class MainActivity : Activity() {
         if (savedPort > 0) etPort.setText(savedPort.toString())
         etUser.setText(sp.getString("user", ""))
         etPass.setText(sp.getString("pass", ""))
+        cbPlainDns.isChecked = sp.getBoolean(SocksVpnService.PREF_PLAIN_DNS, true)
+        cbPlainDns.setOnCheckedChangeListener { _, on ->
+            Config.prefs(this).edit().putBoolean(SocksVpnService.PREF_PLAIN_DNS, on).apply()
+        }
 
         btnConnect.setOnClickListener { onConnectClicked() }
 
@@ -189,5 +196,6 @@ class MainActivity : Activity() {
         etPort.isEnabled = editable
         etUser.isEnabled = editable
         etPass.isEnabled = editable
+        cbPlainDns.isEnabled = editable
     }
 }
